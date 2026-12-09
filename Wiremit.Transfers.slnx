@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Wiremit.Transfers.Api/Wiremit.Transfers.Api.csproj" />
+    <Project Path="src/Wiremit.Transfers.Core/Wiremit.Transfers.Core.csproj" />
+    <Project Path="src/Wiremit.Transfers.Data/Wiremit.Transfers.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Wiremit.Transfers.IntegrationTests/Wiremit.Transfers.IntegrationTests.csproj" />
+    <Project Path="tests/Wiremit.Transfers.UnitTests/Wiremit.Transfers.UnitTests.csproj" />
+  </Folder>
+</Solution>
