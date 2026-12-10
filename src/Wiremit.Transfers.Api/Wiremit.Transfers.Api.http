@@ -1,7 +1,6 @@
 # Click "Send Request" above each block (VS Code REST Client extension, Visual Studio or Rider).
-# Port 5081 is `dotnet run`; Phase 6 switches this to 8080 for docker compose.
-@api = http://localhost:5081
-
+# Port 8080 is the docker compose API; use http://localhost:5081 when running with `dotnet run`.
+@api = http://localhost:8080
 ### Health
 GET {{api}}/health
 

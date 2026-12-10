@@ -6,8 +6,7 @@ CREATE TABLE customers (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     full_name   TEXT        NOT NULL CHECK (btrim(full_name) <> ''),
     email       TEXT        NOT NULL UNIQUE,
-    created_scratchat  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now());
 -- A recipient is someone a customer has saved so they can send them money.
 -- Each recipient belongs to exactly one customer.
 CREATE TABLE recipients (

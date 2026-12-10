@@ -1,0 +1,9 @@
+# Keep the build context small and never send secrets or local builds into an image.
+**/bin/
+**/obj/
+.git/
+.vs/
+.vscode/
+tests/
+*.md
+.env
