@@ -1,6 +1,45 @@
-@Wiremit.Transfers.Api_HostAddress = http://localhost:5166
+# Click "Send Request" above each block (VS Code REST Client extension, Visual Studio or Rider).
+# Port 5081 is `dotnet run`; Phase 6 switches this to 8080 for docker compose.
+@api = http://localhost:5081
 
-GET {{Wiremit.Transfers.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Health
+GET {{api}}/health
 
-###
+### Create a transfer (201)
+POST {{api}}/transfers
+Content-Type: application/json
+
+{ "customerId": 1, "recipientId": 1, "amount": 100.00 }
+
+### Invalid: amount below 10 (400)
+POST {{api}}/transfers
+Content-Type: application/json
+
+{ "customerId": 1, "recipientId": 1, "amount": 5 }
+
+### Invalid: recipient 3 belongs to customer 2 (400)
+POST {{api}}/transfers
+Content-Type: application/json
+
+{ "customerId": 1, "recipientId": 3, "amount": 50 }
+
+### Get one transfer
+GET {{api}}/transfers/1
+
+### Unknown transfer (404)
+GET {{api}}/transfers/999999
+
+### Cancel a PENDING transfer (8 is seeded as PENDING): 200 the first time, 409 after
+PATCH {{api}}/transfers/8/cancel
+
+### Cancel a PAID transfer (409)
+PATCH {{api}}/transfers/1/cancel
+
+### A customer's transfers, newest first
+GET {{api}}/customers/1/transfers
+
+### Filter by status
+GET {{api}}/customers/1/transfers?status=PENDING
+
+### Customer with no transfers (empty list)
+GET {{api}}/customers/4/transfers
