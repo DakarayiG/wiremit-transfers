@@ -192,13 +192,25 @@ The fixed version is [`FeeCalculator.cs`](src/Wiremit.Transfers.Core/FeeCalculat
 
 ## Where I focused, and why
 
-**Backend and data**, where correctness of money and records matters most:
+**My main focus was the backend and the data** (Tasks 1, 2 and 3). Everything else was secondary: done to the standard needed, and used as a chance to learn rather than as the main focus.
 
-- a schema that rejects invalid data on its own (composite foreign key, CHECK constraints, exact decimals);
-- an API that validates every input and returns clear, consistent errors;
-- a fee calculation covered by unit tests for every rule.
+**Why the backend and the data:**
 
-With the time available, I chose Docker, CI and documentation over an integration-test suite. The web page is intentionally small: it exists so the service can be tried end to end as a user, and it leaves every rule to the API.
+- **It is where the risk is.** This is a system that moves money. A wrong fee, a transfer to the wrong person or a transfer cancelled twice costs real money and trust, so correctness of money and records mattered more to me than anything else. A polished screen on top of incorrect data would be worth little.
+- **It is where my experience is.** Backend development and working with data are what I am most used to, so this is where I could make the most careful decisions in the time available and explain every one of them.
+
+**What that meant in practice:**
+
+1. **The database protects itself.** CHECK constraints (amount 10–1,000, fee ≥ 2.00, `total = amount + fee`, the four statuses) and a composite foreign key make invalid transfers impossible, even with hand-written SQL that bypasses the API. The API checks first to give clear messages; the database is the last line of defence.
+2. **The money maths is exact and tested.** `decimal` in C# and `NUMERIC(12,2)` in PostgreSQL, never floating point. The fee rule lives in one place (`FeeCalculator`) and every rule is unit-tested, including the boundaries (66.66 / 66.67, 9.99 / 10.00) and half a cent rounding up.
+3. **The API behaves correctly under real use.** Cancel is a single conditional `UPDATE`, so two simultaneous cancels can't both succeed. Errors are consistent ProblemDetails with the right status codes (400 names the field that was wrong, 404 for unknown resources, 409 for a transfer that is no longer PENDING).
+
+**Secondary, and where I was learning:**
+
+- **DevOps (Task 4: Docker, Compose, environment variables, CI)** was not my main focus. I am currently learning DevOps, so I used this task to practise it and kept it simple: one command starts everything from a clean state, and every push is built, tested and smoke-tested on a fresh machine. It showed me its value straight away: running from a clean Docker start caught a real schema bug that manual testing had missed, and the CI pipeline now checks for that kind of mistake automatically.
+- **The web page** (an extra) was not a focus either, but I added it on purpose: web and front-end development are also part of my core capabilities, and I wanted to show that I can contribute to that discipline as well as the backend. It is small by design. It lets the service be tried end to end as a user (create, view and cancel transfers), and it has no rules of its own: the fee preview, validation and errors all come from the API, so the page can never disagree with it.
+
+**Trade-off under the deadline:** I put the time into correctness of the data and the rules, and into making the project easy to run, rather than into a full endpoint test suite. The endpoints were tested by hand against a real database and by the CI smoke test; automated endpoint tests are the first item under [What I would do next](#what-i-would-do-next).
 
 ## What I would do next
 
