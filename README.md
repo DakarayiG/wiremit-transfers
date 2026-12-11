@@ -6,7 +6,7 @@ Amounts must be between **USD 10 and USD 1,000**.
 
 **Author:** Dakarayi Gezana
 
-**Stack:** C# / ASP.NET Core (.NET 10), PostgreSQL 16, Dapper (hand-written SQL), xUnit, Docker Compose, GitHub Actions.
+**Stack:** C# / ASP.NET Core (.NET 10), PostgreSQL 16, Dapper (hand-written SQL), xUnit, React + TypeScript (Vite), nginx, Docker Compose, GitHub Actions.
 
 ---
 
@@ -18,8 +18,9 @@ You need **Docker** (Docker Desktop on Windows/macOS). Nothing else.
 docker compose up --build
 ```
 
-That one command builds the API, starts PostgreSQL, loads `db/schema.sql` and `db/seed.sql`, and starts the API once the database is healthy.
+That one command builds the API and the web page, starts PostgreSQL, loads `db/schema.sql` and `db/seed.sql`, and starts the API once the database is healthy.
 
+- **Web page: <http://localhost:3000>**: pick a customer, send money with a live fee preview, see and cancel their transfers
 - API: <http://localhost:8080>
 - Health: <http://localhost:8080/health>
 - OpenAPI description: <http://localhost:8080/openapi/v1.json>
@@ -52,7 +53,7 @@ docker compose exec db psql -U wiremit -d wiremit -P pager=off -f /sql/queries.s
 | PATCH | `/transfers/{id}/cancel` | 200 + the CANCELLED transfer | 404, 409 if not PENDING |
 | GET | `/customers/{id}/transfers?status=` | 200, newest first | 400 bad status, 404 unknown customer |
 
-Extra read-only endpoints (for a web page):
+Extra read-only endpoints used by the web page:
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
@@ -112,7 +113,17 @@ Needs the .NET 10 SDK. **45 unit tests** in `Wiremit.Transfers.UnitTests`:
 
 Every endpoint was also tested by hand against a real PostgreSQL, locally and in Docker, using the `.http` file.
 
-**CI** (`.github/workflows/ci.yml`) runs on every push: build and unit tests, then a smoke test that runs `docker compose up --build`, waits for `/health`, creates a transfer, and runs `queries.sql` with `ON_ERROR_STOP` so any SQL error fails the build.
+**CI** (`.github/workflows/ci.yml`) runs on every push: build and unit tests, a type-check and build of the web page, then a smoke test that runs `docker compose up --build`, waits for `/health`, creates a transfer, checks the web page and its `/api` proxy, and runs `queries.sql` with `ON_ERROR_STOP` so any SQL error fails the build.
+
+## Web page
+
+`web/` is a small React + TypeScript page (Vite, the browser's built-in `fetch`, plain CSS, no UI library):
+
+- **Customer picker** (there is no login; you act as one of the demo customers) and a **health badge** that polls `/health`.
+- **Send money form:** choose one of that customer's recipients and type an amount; the fee and total preview comes from `/fees/quote` as you type. Validation errors from the API (e.g. amount below 10) are shown next to the field. The page never has its own copy of the fee rule or the limits.
+- **Transfers table:** newest first, status filter, and a **Cancel** button on PENDING transfers; a 409 from the API is shown as a message.
+
+In Docker, nginx serves the built page and forwards `/api/*` to the API container, so the browser talks to a single origin and no CORS setup is needed. For development with hot reload: start the stack, then `cd web && npm install && npm run dev` (the Vite dev server on port 3000 forwards `/api` to `localhost:8080` the same way; stop the `web` container first, or set `WEB_PORT` to another port).
 
 ---
 
@@ -163,7 +174,7 @@ The fixed version is [`FeeCalculator.cs`](src/Wiremit.Transfers.Core/FeeCalculat
 - an API that validates every input and returns clear, consistent errors;
 - a fee calculation covered by unit tests for every rule.
 
-With the time available, I chose Docker, CI and documentation over an integration-test suite.
+With the time available, I chose Docker, CI and documentation over an integration-test suite. The web page is intentionally small: it exists so the service can be tried end to end as a user, and it leaves every rule to the API.
 
 ## What I would do next
 
@@ -174,6 +185,7 @@ With the time available, I chose Docker, CI and documentation over an integratio
 - **Pagination** on `GET /customers/{id}/transfers` (keyset on `created_at, id`, which the existing index supports).
 - **Versioned migrations** (e.g. DbUp) instead of init scripts, so the schema can change after the first deployment.
 - **Operations:** structured logging with a request id, metrics and rate limiting.
+- **Web page:** real sign-in instead of the customer picker, and component tests (e.g. Vitest + Testing Library).
 
 ## Project layout
 
@@ -188,6 +200,7 @@ src/
   Wiremit.Transfers.Data/   Dapper repositories (all SQL lives here)
 tests/
   Wiremit.Transfers.UnitTests/
+web/                        React page, its Dockerfile and nginx.conf
 Dockerfile, docker-compose.yml, .env.example, .github/workflows/ci.yml
 ```
 

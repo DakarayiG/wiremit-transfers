@@ -1,5 +1,5 @@
-# Starts the database and the API with one command:  docker compose up --build
-# API: http://localhost:8080
+# Starts the database, the API and the web page with one command:  docker compose up --build
+# Web page: http://localhost:3000   API: http://localhost:8080
 #
 # Settings come from a .env file next to this one if it exists (copy .env.example to .env).
 # Without a .env, the local-only defaults after ":-" are used, so a fresh clone still starts.
@@ -38,6 +38,13 @@ services:
       db:
         condition: service_healthy   # wait until the database is ready, not just started
     restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
