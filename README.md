@@ -10,6 +10,30 @@ Amounts must be between **USD 10 and USD 1,000**.
 
 ---
 
+## Where to find each part
+
+| Task | Part | Where it is | More detail |
+|---|---|---|---|
+| **Task 1: Database** | Schema: customers, recipients, transfers, with keys, types and constraints (status limited to the four values) | [`db/schema.sql`](db/schema.sql) | [Design decisions](#design-decisions) |
+| | Seed data: 4 customers, 6 recipients, 13 transfers in every status | [`db/seed.sql`](db/seed.sql) | [Seed data](#seed-data) |
+| | Queries (a) PENDING transfers older than 1 hour, (b) amount and fees per customer this month, (c) customers who have never sent a transfer | [`db/queries.sql`](db/queries.sql) | [Run the reporting queries](#run-the-reporting-queries) |
+| **Task 2: Fee fix** | The fee function rewritten in C# with every bug fixed | [`FeeCalculator.cs`](src/Wiremit.Transfers.Core/FeeCalculator.cs) | [The fee calculation fix](#the-fee-calculation-fix) |
+| | Unit tests, including the five expected cases | [`FeeCalculatorTests.cs`](tests/Wiremit.Transfers.UnitTests/FeeCalculatorTests.cs) | [Tests](#tests) |
+| | Used by the API | [`TransferService.cs`](src/Wiremit.Transfers.Core/TransferService.cs) (`POST /transfers`) | |
+| **Task 3: API** | The five endpoints | [`src/Wiremit.Transfers.Api/Controllers/`](src/Wiremit.Transfers.Api/Controllers/), business steps in [`TransferService.cs`](src/Wiremit.Transfers.Core/TransferService.cs), SQL in [`TransferRepository.cs`](src/Wiremit.Transfers.Data/TransferRepository.cs) | [API](#api) |
+| | Tests | [`tests/Wiremit.Transfers.UnitTests/`](tests/Wiremit.Transfers.UnitTests/) | [Tests](#tests), [Not finished](#not-finished) |
+| **Task 4: Run it anywhere** | Dockerfile for the API | [`Dockerfile`](Dockerfile) | [Quick start](#quick-start) |
+| | One-command start that loads schema and seed | [`docker-compose.yml`](docker-compose.yml) | [Quick start](#quick-start) |
+| | Settings from environment variables | [`.env.example`](.env.example) | [Quick start](#quick-start) |
+| | CI on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | [Tests](#tests) |
+| | README: start, test, next steps, focus, assumptions, unfinished, AI | This file | [What I would do next](#what-i-would-do-next), [Assumptions](#assumptions), [Not finished](#not-finished), [Use of AI](#use-of-ai) |
+| **Task 5: Presentation** | Live demo from this README | [Quick start](#quick-start) | |
+| Extra | Web page | [`web/`](web/) | [Web page](#web-page) |
+
+The commit history follows the same order, one commit per part: database, fee fix, API, Docker, CI, README, web page.
+
+---
+
 ## Quick start
 
 You need **Docker** (Docker Desktop on Windows/macOS). Nothing else.
@@ -186,6 +210,10 @@ With the time available, I chose Docker, CI and documentation over an integratio
 - **Versioned migrations** (e.g. DbUp) instead of init scripts, so the schema can change after the first deployment.
 - **Operations:** structured logging with a request id, metrics and rate limiting.
 - **Web page:** real sign-in instead of the customer picker, and component tests (e.g. Vitest + Testing Library).
+
+## Not finished
+
+- **Automated endpoint tests.** The 45 unit tests cover the fee, the rules and the transfer service's business steps, but no test yet calls the endpoints over HTTP. Every endpoint was tested by hand (the `.http` file), and the CI smoke test calls `/health` and `POST /transfers` against the running stack on every push.
 
 ## Project layout
 
